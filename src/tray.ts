@@ -76,7 +76,7 @@ export async function createTray(callbacks: TrayCallbacks): Promise<TrayIcon> {
   tray = await TrayIcon.new({
     icon: (await defaultWindowIcon()) ?? undefined,
     menu,
-    tooltip: "Testpets",
+    tooltip: "Pawgress",
   });
   return tray;
 }
