@@ -116,11 +116,12 @@ or broken saves through `normalizeState`. Delete the file to reset the app.
 ## Art direction
 
 The target look is **retro futuristic pixel art**. Current visuals are
-placeholders (CSS shapes, coloured squares, one dog sprite).
+placeholders (CSS shapes, coloured squares, and bundled pet spritesheets).
 
 Rules:
 - Assets live in `src/assets/` and are imported from code so Vite bundles them.
-- Pet sprites are one PNG per pet, named after the pet id (`cat.png`).
+- Pet sprites live in `src/assets/pets/` and are imported from `src/pets.ts`.
+  Grid spritesheets also specify their columns, frame count and cell dimensions.
 - Show pixel art with integer scaling and `image-rendering: pixelated`.
 - Keep the notebook look in as few CSS variables and files as possible.
 

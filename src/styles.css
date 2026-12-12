@@ -338,6 +338,13 @@ input[type="checkbox"] {
   object-fit: contain;
 }
 
+.pet-sprite-sheet {
+  background-image: var(--pet-sprite);
+  background-position: var(--sprite-position, 0 0);
+  background-repeat: no-repeat;
+  background-size: var(--sprite-grid-size);
+}
+
 .pet-name {
   max-width: 100%;
   overflow: hidden;
@@ -619,8 +626,8 @@ body.pet-window:active {
 }
 
 .pet-avatar {
-  width: var(--pet-size, 64px);
-  height: var(--pet-size, 64px);
+  width: var(--pet-size, 192px);
+  height: var(--pet-size, 192px);
   border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 14px;
   background: var(--pet-color, #f4a261);
@@ -636,4 +643,9 @@ body.pet-window:active {
   background-repeat: no-repeat;
   background-size: contain;
   box-shadow: none;
+}
+
+.pet-avatar.has-sprite-sheet {
+  background-size: var(--sprite-grid-size);
+  background-position: 0 0;
 }

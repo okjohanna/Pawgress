@@ -86,6 +86,19 @@ function taskItem(task: Task): string {
 /** A pet's artwork: its sprite, or a coloured square as a fallback. */
 function petArt(pet: PetDefinition): string {
   if (pet.sprite) {
+    if (pet.spriteSheet) {
+      const previewSize = 25;
+      const rows = Math.ceil(pet.spriteSheet.frameCount / pet.spriteSheet.columns);
+      const scale = Math.min(
+        previewSize / pet.spriteSheet.frameWidth,
+        previewSize / pet.spriteSheet.frameHeight,
+      );
+      const frameWidth = pet.spriteSheet.frameWidth * scale;
+      const frameHeight = pet.spriteSheet.frameHeight * scale;
+      const gridSize = `${pet.spriteSheet.columns * frameWidth}px ${rows * frameHeight}px`;
+      const position = `${(previewSize - frameWidth) / 2}px ${(previewSize - frameHeight) / 2}px`;
+      return `<span class="pet-sprite pet-sprite-sheet" style="--pet-sprite: url(${escapeHtml(pet.sprite)}); --sprite-grid-size: ${gridSize}; --sprite-position: ${position}" aria-hidden="true"></span>`;
+    }
     return `<img class="pet-sprite" src="${escapeHtml(pet.sprite)}" alt="" aria-hidden="true" />`;
   }
   return `<span class="pet-swatch" aria-hidden="true"></span>`;

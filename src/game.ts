@@ -13,7 +13,7 @@ import type { AppEvent, AppState, PetId, Task } from "./types";
  * Bump this whenever the shape of `AppState` changes. `loadState` then knows
  * the save on disk is from an older version and can migrate or discard it.
  */
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 
 /** How many coins a finished task is worth. */
 export const COINS_PER_TASK = 5;
