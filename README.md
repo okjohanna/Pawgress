@@ -146,3 +146,5 @@ Run `npm run tauri info` to check everything is in place.
 
 `macOSPrivateApi` is enabled for transparent windows, but macOS is not tested.
 Windows is the primary target.
+
+--test
