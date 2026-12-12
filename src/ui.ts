@@ -21,7 +21,7 @@ import toggleButton from "./assets/gadget/Btn_toggle.png";
 export type Page = "tasks" | "shop" | "pets";
 
 const TASKS_PER_PAGE = 4;
-const PETS_PER_PAGE = 6;
+const PETS_PER_PAGE = 1;
 
 export interface UiHandlers {
   onPageChange: (page: Page) => void;
@@ -87,7 +87,7 @@ function taskItem(task: Task): string {
 function petArt(pet: PetDefinition): string {
   if (pet.sprite) {
     if (pet.spriteSheet) {
-      const previewSize = 25;
+      const previewSize = 80;
       const rows = Math.ceil(pet.spriteSheet.frameCount / pet.spriteSheet.columns);
       const scale = Math.min(
         previewSize / pet.spriteSheet.frameWidth,
