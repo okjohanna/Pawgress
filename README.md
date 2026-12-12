@@ -1,4 +1,4 @@
-# 🐾 Pet Todo
+# Pawgress
 
 An **offline desktop to-do app**.
 Finish tasks to earn coins, unlock pets, and let the active pet roam your

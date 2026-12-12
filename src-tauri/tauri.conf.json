@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "testpets",
+  "productName": "pawgress",
   "version": "0.1.0",
-  "identifier": "com.johanna.testpets",
+  "identifier": "com.johanna.pawgress",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Testpets",
+        "title": "Pawgress",
         "width": 520,
         "height": 560,
         "resizable": false,
