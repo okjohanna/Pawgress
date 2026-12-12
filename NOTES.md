@@ -30,6 +30,7 @@
 ## Tray, hide/show, always-on-top
 - A tray icon (tooltip "Testpets") with a native menu: Show / Hide, Always on top, Quit.
 - Show / Hide toggles the notebook's visibility and focuses it when shown.
+- The shell toggle tucks the notebook past the right edge while leaving the button visible; clicking it restores the prior position.
 - Always on top is a check item. The setting is saved in the store and restored on startup (default off).
 - Added `core:app:allow-default-window-icon` so the tray can use the app icon. Tray/menu/window permissions were already present in the capability file.
 - Moving the notebook no longer wipes the saved always-on-top value because window settings now include it.
@@ -62,6 +63,7 @@
 - [x] Tray icon appears with the "Testpets" tooltip; left click opens the menu
 - [x] Show / Hide hides the notebook and brings it back focused
 - [x] Always on top ticks/unticks and changes the window behaviour
+- [ ] Shell toggle tucks the gadget to the right edge and restores it when clicked
 - [x] Always-on-top setting survives a restart
 - [x] Position and always-on-top both survive dragging + restart
 - [x] Tray Quit closes the notebook and any pet window

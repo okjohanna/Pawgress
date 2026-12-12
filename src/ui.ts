@@ -8,6 +8,7 @@ import petsButton from "./assets/gadget/Btn_Pets.png";
 import tasksButton from "./assets/gadget/Btn_Round.png";
 import nextButton from "./assets/gadget/Btn_Aux_Right.png";
 import previousButton from "./assets/gadget/Btn_Aux_Left.png";
+import toggleButton from "./assets/gadget/Btn_toggle.png";
 
 /**
  * Everything that touches the DOM lives here.
@@ -30,6 +31,7 @@ export interface UiHandlers {
   onReorderTask: (draggedId: string, targetId: string) => void;
   onUnlockPet: (petId: PetId) => void;
   onPickActivePet: (petId: PetId) => void;
+  onToggleGadget: (button: HTMLButtonElement) => void;
 }
 
 /** The page that is on screen right now. */
@@ -142,6 +144,7 @@ export function render(state: AppState, page: Page): void {
     ".button-tasks img": tasksButton,
     ".button-next img": nextButton,
     ".button-previous img": previousButton,
+    ".button-toggle img": toggleButton,
   };
   for (const [selector, source] of Object.entries(buttonImages)) {
     mustFind<HTMLImageElement>(selector).src = source;
@@ -224,6 +227,9 @@ function endDrag(list: HTMLElement): void {
 
 /** Attach the event listeners. Called once at startup. */
 export function bindEvents(handlers: UiHandlers): void {
+  const toggleButton = mustFind<HTMLButtonElement>("#toggle-gadget");
+  toggleButton.addEventListener("click", () => handlers.onToggleGadget(toggleButton));
+
   document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
       const nextPage = button.dataset.page;
