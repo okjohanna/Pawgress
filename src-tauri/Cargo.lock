@@ -2420,7 +2420,6 @@ dependencies = [
 ]
 
 [[package]]
-<<<<<<< HEAD
 name = "pawgress"
 version = "0.1.0"
 dependencies = [
@@ -2433,8 +2432,6 @@ dependencies = [
 ]
 
 [[package]]
-=======
->>>>>>> experiment/new-layout
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3655,21 +3652,6 @@ dependencies = [
 ]
 
 [[package]]
-<<<<<<< HEAD
-=======
-name = "testpets"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-opener",
- "tauri-plugin-store",
-]
-
-[[package]]
->>>>>>> experiment/new-layout
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
