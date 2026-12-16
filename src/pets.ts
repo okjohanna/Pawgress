@@ -1,17 +1,50 @@
-import dogSprite from "./assets/pets/dog.png";
+import caterpillarSpriteSheet from "./assets/pets/caterpillar_spritesheet.png";
+import caterpillarClickSprite from "./assets/pets/caterpillar_click.png";
+import jellySpriteSheet from "./assets/pets/dumbojellywalk.png";
 import type { PetDefinition, PetId } from "./types";
 
 /**
  * The catalogue of every pet the player can own.
  *
- * A pet can have a sprite (a PNG imported so Vite bundles it) or fall back to
- * its placeholder colour while the art is still being drawn.
+ * A pet can have a bundled sprite or fall back to its placeholder colour
+ * while the art is still being drawn.
  */
 
 export const PET_CATALOG: PetDefinition[] = [
-  { id: "cat", name: "Cat", color: "#f4a261", price: 10 },
-  { id: "dog", name: "Dog", color: "#8ecae6", sprite: dogSprite, price: 20 },
-  { id: "rabbit", name: "Rabbit", color: "#b8c0ff", price: 30 },
+  {
+    id: "cat",
+    name: "Caterpillar",
+    color: "#f4a261",
+    sprite: caterpillarSpriteSheet,
+    spriteSheet: {
+      columns: 3,
+      frameCount: 8,
+      frameWidth: 90,
+      frameHeight: 90,
+    },
+    clickSprite: caterpillarClickSprite,
+    clickSpriteSheet: {
+      columns: 3,
+      frameCount: 3,
+      frameWidth: 1024,
+      frameHeight: 768,
+    },
+    price: 10,
+  },
+
+  { id: "jelly",
+    name: "Dumbo Jelly",
+    color: "#b8c0ff",
+    sprite: jellySpriteSheet,
+    spriteSheet: {
+      columns: 6,
+      frameCount: 6,
+      frameWidth: 167,
+      frameHeight: 175,
+    },
+    price: 30,
+  },
+
   { id: "fox", name: "Fox", color: "#e07a5f", price: 45 },
   { id: "dragon", name: "Dragon", color: "#cdb4db", price: 70 },
   { id: "owl", name: "Owl", color: "#84b29f", price: 100 },

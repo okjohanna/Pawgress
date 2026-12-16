@@ -334,12 +334,12 @@ describe("unlocking a pet", () => {
   });
 
   it("can spend exactly the price", () => {
-    const state = stateWith({ coins: PET_BY_ID.dog.price });
+    const state = stateWith({ coins: PET_BY_ID.jelly.price });
 
-    const result = unlockPet(state, "dog");
+    const result = unlockPet(state, "jelly");
 
     expect(result.state.coins).toBe(0);
-    expect(result.state.unlockedPets).toContain("dog");
+    expect(result.state.unlockedPets).toContain("jelly");
   });
 
   it("does not charge twice for a pet that is already unlocked", () => {
@@ -367,15 +367,15 @@ describe("picking the active pet", () => {
 
   it("replaces the active pet with another unlocked pet", () => {
     const state = stateWith({
-      unlockedPets: ["cat", "dog"],
+      unlockedPets: ["cat", "jelly"],
       activePetId: "cat",
     });
 
-    const result = pickActivePet(state, "dog");
+    const result = pickActivePet(state, "jelly");
 
-    expect(result.state.activePetId).toBe("dog");
+    expect(result.state.activePetId).toBe("jelly");
     // Picking a new pet does not lock or unlock anything.
-    expect(result.state.unlockedPets).toEqual(["cat", "dog"]);
+    expect(result.state.unlockedPets).toEqual(["cat", "jelly"]);
     expect(result.event.tone).toBe("good");
   });
 });
@@ -402,11 +402,11 @@ describe("turning the active pet off", () => {
 
   it("does nothing when another pet is active", () => {
     const state = stateWith({
-      unlockedPets: ["cat", "dog"],
+      unlockedPets: ["cat", "jelly"],
       activePetId: "cat",
     });
 
-    const result = deactivatePet(state, "dog");
+    const result = deactivatePet(state, "jelly");
 
     expect(result.state).toBe(state);
     expect(result.state.activePetId).toBe("cat");
@@ -428,18 +428,18 @@ describe("turning the active pet off", () => {
 describe("loading saved pets", () => {
   it("drops pet ids it does not know", () => {
     const loaded = normalizeState({
-      unlockedPets: ["cat", "unicorn", 7, null],
-      activePetId: "unicorn",
+      unlockedPets: ["cat", "jelly", "dog", "unicorn", 7, null],
+      activePetId: "dog",
     });
 
-    expect(loaded.unlockedPets).toEqual(["cat"]);
+    expect(loaded.unlockedPets).toEqual(["cat", "jelly"]);
     expect(loaded.activePetId).toBeNull();
   });
 
   it("clears an active pet that is not unlocked", () => {
     const loaded = normalizeState({
       unlockedPets: ["cat"],
-      activePetId: "dog",
+      activePetId: "jelly",
     });
 
     expect(loaded.activePetId).toBeNull();
@@ -447,10 +447,10 @@ describe("loading saved pets", () => {
 
   it("keeps an active pet that is unlocked", () => {
     const loaded = normalizeState({
-      unlockedPets: ["cat", "dog"],
-      activePetId: "dog",
+      unlockedPets: ["cat", "jelly"],
+      activePetId: "jelly",
     });
 
-    expect(loaded.activePetId).toBe("dog");
+    expect(loaded.activePetId).toBe("jelly");
   });
 });

@@ -8,6 +8,7 @@ import petsButton from "./assets/gadget/Btn_Pets.png";
 import tasksButton from "./assets/gadget/Btn_Round.png";
 import nextButton from "./assets/gadget/Btn_Aux_Right.png";
 import previousButton from "./assets/gadget/Btn_Aux_Left.png";
+import toggleButton from "./assets/gadget/Btn_toggle.png";
 
 /**
  * Everything that touches the DOM lives here.
@@ -20,7 +21,7 @@ import previousButton from "./assets/gadget/Btn_Aux_Left.png";
 export type Page = "tasks" | "shop" | "pets";
 
 const TASKS_PER_PAGE = 4;
-const PETS_PER_PAGE = 6;
+const PETS_PER_PAGE = 1;
 
 export interface UiHandlers {
   onPageChange: (page: Page) => void;
@@ -28,10 +29,11 @@ export interface UiHandlers {
   onToggleTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onEditTask: (taskId: string, title: string) => void;
+  onDeactivatePet: (petId: PetId) => void;
   onReorderTask: (draggedId: string, targetId: string) => void;
   onUnlockPet: (petId: PetId) => void;
   onPickActivePet: (petId: PetId) => void;
-  onDeactivatePet: (petId: PetId) => void;
+  onToggleGadget: (button: HTMLButtonElement) => void;
 }
 
 /** The page that is on screen right now. */
@@ -108,6 +110,19 @@ function taskItem(task: Task): string {
 /** A pet's artwork: its sprite, or a coloured square as a fallback. */
 function petArt(pet: PetDefinition): string {
   if (pet.sprite) {
+    if (pet.spriteSheet) {
+      const previewSize = 80;
+      const rows = Math.ceil(pet.spriteSheet.frameCount / pet.spriteSheet.columns);
+      const scale = Math.min(
+        previewSize / pet.spriteSheet.frameWidth,
+        previewSize / pet.spriteSheet.frameHeight,
+      );
+      const frameWidth = pet.spriteSheet.frameWidth * scale;
+      const frameHeight = pet.spriteSheet.frameHeight * scale;
+      const gridSize = `${pet.spriteSheet.columns * frameWidth}px ${rows * frameHeight}px`;
+      const position = `${(previewSize - frameWidth) / 2}px ${(previewSize - frameHeight) / 2}px`;
+      return `<span class="pet-sprite pet-sprite-sheet" style="--pet-sprite: url(${escapeHtml(pet.sprite)}); --sprite-grid-size: ${gridSize}; --sprite-position: ${position}" aria-hidden="true"></span>`;
+    }
     return `<img class="pet-sprite" src="${escapeHtml(pet.sprite)}" alt="" aria-hidden="true" />`;
   }
   return `<span class="pet-swatch" aria-hidden="true"></span>`;
@@ -130,11 +145,11 @@ function petCard(state: AppState, petId: PetId): string {
 
   if (active) {
     return `
-      <button type="button" class="pet-card pet-card-active" data-action="deactivate" data-pet-id="${pet.id}" style="--pet-color: ${pet.color}" aria-pressed="true" aria-label="${escapeHtml(pet.name)} is active. Click to let it rest." title="Click to let ${escapeHtml(pet.name)} rest">
+      <div class="pet-card pet-card-active" data-pet-id="${pet.id}" style="--pet-color: ${pet.color}">
         ${petArt(pet)}
         <span class="pet-name">${escapeHtml(pet.name)}</span>
         <span class="pet-badge">Active</span>
-      </button>`;
+      </div>`;
   }
 
   return `
@@ -167,6 +182,7 @@ export function render(state: AppState, page: Page): void {
     ".button-tasks img": tasksButton,
     ".button-next img": nextButton,
     ".button-previous img": previousButton,
+    ".button-toggle img": toggleButton,
   };
   for (const [selector, source] of Object.entries(buttonImages)) {
     mustFind<HTMLImageElement>(selector).src = source;
@@ -255,6 +271,9 @@ function endDrag(list: HTMLElement): void {
 
 /** Attach the event listeners. Called once at startup. */
 export function bindEvents(handlers: UiHandlers): void {
+  const toggleButton = mustFind<HTMLButtonElement>("#toggle-gadget");
+  toggleButton.addEventListener("click", () => handlers.onToggleGadget(toggleButton));
+
   document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
       const nextPage = button.dataset.page;
@@ -394,6 +413,15 @@ export function bindEvents(handlers: UiHandlers): void {
       );
       if (input) commitEdit(input);
     }, 0);
+    handlers.onToggleTask(item.dataset.taskId!);
+  });
+
+  list.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.dataset.role !== "delete") return;
+    const item = target.closest<HTMLElement>("[data-task-id]");
+    if (!item) return;
+    handlers.onDeleteTask(item.dataset.taskId!);
   });
 
   // Drag and drop, so the player can put the tasks in the order they want.

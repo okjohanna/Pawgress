@@ -1,6 +1,6 @@
 :root {
   --ink: #6d8148;
-  --ink-soft: #7a656c;
+  --ink-soft: #869c77;
   --accent: #6d4859;
   --accent-soft: #e7ecff;
   --good: #959d1f;
@@ -22,14 +22,14 @@ body {
 }
 
 body {
-  margin: 0;
+  margin: 1;
   overflow: hidden;
   background: transparent;
-  color: #9b5e61;
+  color: #cfdfac;
   text-shadow: 
-    0 0 2px #d6a5b9,
-    0 0 4px rgba(190, 127, 146, 0.8),
-    0 0 15px rgba(175, 153, 161, 0.308);
+    0 0 2px #becaa5,
+    0 0 4px rgba(146, 184, 75, 0.8),
+    0 0 15px rgba(118, 153, 78, 0.308);
   font-family: "VT323", monospace;
   font-size: 18px;
   line-height: 1.3;
@@ -39,18 +39,18 @@ body {
 h1,
 h2,
 h3 {
-  color: #9b666f;
+  color: #606b49;
   text-shadow: 
-    0 0 2px #d6a5b9,
-    0 0 4px rgba(190, 127, 146, 0.8),
-    0 0 15px rgba(175, 153, 161, 0.308);
+    0 0 2px #becaa5,
+    0 0 4px rgba(146, 184, 75, 0.8),
+    0 0 15px rgba(118, 153, 78, 0.308);
   filter: drop-shadow(0 0 8px rgba(195, 212, 159, 0.664));
 }
 
 .gadget {
   position: relative;
-  width: var(--notebook-width, 450px);
-  height: var(--notebook-height, 500px);
+  width: var(--notebook-width, 350px);
+  height: var(--notebook-height, 400px);
   
 }
 
@@ -69,7 +69,7 @@ h3 {
   width: 100%;
   height: 100%;
   object-fit: fill;
-
+  opacity: 90%;
 }
 
 .notebook-screen {
@@ -88,12 +88,11 @@ h3 {
   width: 99%;
   height: 89%;
   object-fit: fill;
-  border: 3px solid #c8d675;
+  border: 3px solid #a27277;
   box-shadow:
-    0 0 5px 2px rgba(200, 214, 117, 0.95),
-    0 0 14px 5px rgba(132, 161, 25, 0.75),
-    0 0 28px 8px rgba(118, 153, 78, 0.5);
-  filter: drop-shadow(0 0 6px rgba(200, 214, 117, 0.9));
+    0 0 2px 2px #eec3ccf2,
+    0 0 12px 8px rgba(236, 162, 170, 0.582),
+    0 0 28px 5px rgba(107, 70, 73, 0.5);
 }
 
 .screen-content {
@@ -132,7 +131,7 @@ h3 {
   align-items: center;
   gap: 3px;
   padding-right: 20px;
-  color: #5f8115;
+  color: #606b49;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -176,28 +175,26 @@ h3 {
   min-width: 0;
   padding: 1px 1px;
   border: 0px solid #d8c0c5;
-  border-radius: 3px;
-  background: #ebd3d9;
-  margin-bottom: 3px;
-  color: #a5839a;
+  background: #d8c0c5;
+  color: #606b49;
   text-shadow:
     0 0 2px #cfdfac,
-    0 0 6px rgba(173, 206, 113, 0.95),
-    0 0 14px rgba(177, 204, 146, 0.8);
+    0 0 6px rgba(146, 184, 75, 0.95),
+    0 0 14px rgba(118, 153, 78, 0.8);
   font: inherit;
   font-size: 10px;
 }
 
 .task-form input::placeholder {
-  color: #a5839a;
+  color: #606b49;
 }
 
 .task-form button {
   width: 14px;
   height: 14px;
-  padding: 0 0 0 1px;
+  padding: 0;
   font-size: 13px;
-  line-height: 0.8;
+  line-height: 1;
 }
 
 .task-list {
@@ -224,10 +221,6 @@ h3 {
 .task.is-drop-target {
   border-radius: 3px;
   background: var(--accent-soft);
-}
-
-.task.is-editing .task-main {
-  cursor: default;
 }
 
 .task-main {
@@ -259,7 +252,6 @@ h3 {
   font-weight: 600;
 }
 
-.task-edit,
 .task-delete {
   flex: none;
   width: 14px;
@@ -273,28 +265,9 @@ h3 {
   line-height: 1;
 }
 
-.task-edit:hover,
-.task-edit[aria-pressed="true"] {
-  background: #eef3d8;
-  color: #6d8148;
-}
-
 .task-delete:hover {
   background: #fbe6e4;
   color: var(--bad);
-}
-
-.task-edit-input {
-  flex: 1;
-  min-width: 0;
-  padding: 0 2px;
-  border: 1px solid #b8c987;
-  border-radius: 2px;
-  background: #fffdf2;
-  color: var(--ink);
-  font: inherit;
-  font-size: 9px;
-  line-height: 1.2;
 }
 
 input[type="checkbox"] {
@@ -320,9 +293,9 @@ input[type="checkbox"] {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1px;
   overflow: hidden;
 }
 
@@ -332,10 +305,11 @@ input[type="checkbox"] {
   min-height: 0;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
   overflow: hidden;
   padding: 3px 1px;
-  border: 1px solid rgba(80, 5, 34, 0.3);
+  border: 3px solid rgba(80, 5, 34, 0.3);
   border-radius: 4px;
   background: #d8c0c5;
   color: var(--ink);
@@ -350,9 +324,9 @@ input[type="checkbox"] {
 .pet-swatch,
 .pet-sprite {
   display: block;
-  width: 25px;
-  height: 25px;
-  border-radius: 3px;
+  width: 80px;
+  height: 80px;
+  border-radius: 2px;
   image-rendering: pixelated;
 }
 
@@ -365,10 +339,17 @@ input[type="checkbox"] {
   object-fit: contain;
 }
 
+.pet-sprite-sheet {
+  background-image: var(--pet-sprite);
+  background-position: var(--sprite-position, 0 0);
+  background-repeat: no-repeat;
+  background-size: var(--sprite-grid-size);
+}
+
 .pet-name {
   max-width: 100%;
   overflow: hidden;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -377,7 +358,7 @@ input[type="checkbox"] {
 .pet-price,
 .pet-pick,
 .pet-badge {
-  font-size: 7px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -389,8 +370,8 @@ input[type="checkbox"] {
 }
 
 .pet-price .coin {
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
 }
 
 .pet-card-locked {
@@ -421,13 +402,7 @@ input[type="checkbox"] {
 }
 
 .pet-card-active {
-  cursor: pointer;
   box-shadow: 0 0 0 1px var(--accent);
-}
-
-.pet-card-active:hover {
-  border-color: #c9d3ff;
-  background: var(--accent-soft);
 }
 
 .gadget-button {
@@ -455,11 +430,11 @@ input[type="checkbox"] {
   top: 50%;
   left: 50%;
   z-index: 1;
-  color: #f5bad5;
+  color: #c3d897;
   text-shadow:
-    0 0 2px #9c5d6d,
-    0 0 6px rgb(99, 50, 69),
-    0 0 14px rgb(250, 52, 101);
+    0 0 2px #cfdfac,
+    0 0 6px rgba(146, 184, 75, 0.95),
+    0 0 14px rgba(118, 153, 78, 0.8);
   pointer-events: none;
 }
 
@@ -542,6 +517,13 @@ input[type="checkbox"] {
   left: 27%;
   width: 14%;
   height: fit-content;
+}
+
+.button-toggle {
+  top: 25%;
+  right: 96%;
+  width: 9%;
+  height: 15%;
 }
 
 .button-next {
@@ -645,8 +627,8 @@ body.pet-window:active {
 }
 
 .pet-avatar {
-  width: var(--pet-size, 64px);
-  height: var(--pet-size, 64px);
+  width: var(--pet-size, 192px);
+  height: var(--pet-size, 192px);
   border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 14px;
   background: var(--pet-color, #f4a261);
@@ -662,4 +644,9 @@ body.pet-window:active {
   background-repeat: no-repeat;
   background-size: contain;
   box-shadow: none;
+}
+
+.pet-avatar.has-sprite-sheet {
+  background-size: var(--sprite-grid-size);
+  background-position: 0 0;
 }

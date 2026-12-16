@@ -13,8 +13,8 @@
 /** The notebook window: 520 x 560, fixed and not resizable. */
 export const NOTEBOOK_SIZE = { width: 520, height: 560 };
 
-/** The roaming pet window: a small square. */
-export const PET_WINDOW_SIZE = { width: 64, height: 64 };
+/** The roaming pet window: a large square for the pixel-art sprite. */
+export const PET_WINDOW_SIZE = { width: 150, height: 175 };
 
 /**
  * Publish the sizes to CSS as `--notebook-width`, `--notebook-height` and

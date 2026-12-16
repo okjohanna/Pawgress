@@ -25,6 +25,15 @@ export interface Box {
   height: number;
 }
 
+/** A window position in logical pixels. */
+export interface WindowPosition {
+  x: number;
+  y: number;
+}
+
+/** Leave a small gap between the tucked toggle and the monitor edge. */
+const TUCKED_EDGE_GAP = 8;
+
 /**
  * The part of the monitor that is not covered by the taskbar.
  *
@@ -95,6 +104,50 @@ export async function readWindowSettings(): Promise<WindowSettings> {
     y: Math.round(position.y / scale),
     alwaysOnTop: await win.isAlwaysOnTop(),
   };
+}
+
+/** Move the notebook to a position in logical pixels. */
+export async function moveWindowToPosition(position: WindowPosition): Promise<void> {
+  await getCurrentWindow().setPosition(
+    new LogicalPosition(Math.round(position.x), Math.round(position.y)),
+  );
+}
+
+/**
+ * Slide the notebook off the right edge, leaving its toggle button visible.
+ * Returns the position to use when restoring it.
+ */
+export async function tuckWindowToRight(
+  button: HTMLElement,
+): Promise<WindowPosition> {
+  const win = getCurrentWindow();
+  const monitor = await currentMonitor();
+  if (!monitor) {
+    throw new Error("Cannot tuck the gadget because no monitor is available.");
+  }
+
+  const bounds = button.getBoundingClientRect();
+  if (bounds.width === 0 || bounds.height === 0) {
+    throw new Error("Cannot tuck the gadget because its toggle button is not visible.");
+  }
+
+  const scale = monitor.scaleFactor;
+  const area = workAreaInDesktopCoords(monitor);
+  const position = await win.outerPosition();
+  const savedPosition = {
+    x: Math.round(position.x / scale),
+    y: Math.round(position.y / scale),
+  };
+  const rightEdge = (area.x + area.width) / scale;
+
+  await win.setPosition(
+    new LogicalPosition(
+      Math.round(rightEdge - bounds.right - TUCKED_EDGE_GAP),
+      savedPosition.y,
+    ),
+  );
+
+  return savedPosition;
 }
 
 /**

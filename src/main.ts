@@ -20,8 +20,11 @@ import { applySizes } from "./sizes";
 import { createTray } from "./tray";
 import {
   applyWindowSettings,
+  moveWindowToPosition,
   placeBottomRight,
+  tuckWindowToRight,
   watchWindow,
+  type WindowPosition,
 } from "./window";
 
 /** Quit the whole app, including every pet window. */
@@ -43,6 +46,10 @@ let state: AppState;
 /** Which page of the notebook is open. */
 let page: Page = "tasks";
 
+/** Original position to restore after the notebook is tucked away. */
+let tuckedPosition: WindowPosition | null = null;
+let visibilityChangePending = false;
+
 /** Apply a change, redraw, and persist. */
 function run(change: StateChange): void {
   state = change.state;
@@ -56,6 +63,24 @@ function syncRoamingPet(petId: PetId | null): void {
   void syncPetWindow(petId).catch((error) => {
     console.error("Could not open the pet window:", error);
   });
+}
+
+async function toggleGadgetVisibility(button: HTMLButtonElement): Promise<void> {
+  if (visibilityChangePending) return;
+  visibilityChangePending = true;
+
+  try {
+    if (tuckedPosition) {
+      await moveWindowToPosition(tuckedPosition);
+      tuckedPosition = null;
+    } else {
+      tuckedPosition = await tuckWindowToRight(button);
+    }
+  } catch (error) {
+    console.error("Could not hide or show the gadget:", error);
+  } finally {
+    visibilityChangePending = false;
+  }
 }
 
 async function boot(): Promise<void> {
@@ -105,6 +130,9 @@ async function boot(): Promise<void> {
       // No active pet means no roaming window.
       syncRoamingPet(change.state.activePetId);
     },
+    onToggleGadget: (button) => {
+      void toggleGadgetVisibility(button);
+    },
   };
 
   bindEvents(handlers);
@@ -116,6 +144,7 @@ async function boot(): Promise<void> {
 
   // 5. Remember where the player drags the notebook.
   await watchWindow((settings) => {
+    if (tuckedPosition) return;
     state = { ...state, window: settings };
     void saveState(state);
   });

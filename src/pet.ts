@@ -5,6 +5,7 @@ import {
 } from "@tauri-apps/api/window";
 import { isPetId, PET_BY_ID } from "./pets";
 import { applySizes, PET_WINDOW_SIZE } from "./sizes";
+import type { PetDefinition } from "./types";
 import { workAreaInDesktopCoords, type Box } from "./window";
 
 /**
@@ -12,23 +13,26 @@ import { workAreaInDesktopCoords, type Box } from "./window";
  *
  * This file runs inside the small, transparent pet window. It draws the pet
  * (a sprite when the pet has one, otherwise its placeholder colour), walks it
- * slowly to random spots and lets the player drag it around.
+ * slowly along a horizontal lane and lets the player drag it around.
  */
 
-/** How often the pet takes a step. */
+/** Default step interval for pets without an animated sprite sheet. */
 const TICK_MS = 40;
-/** How far it walks per tick (~60 logical pixels per second). */
-const STEP_PX = 2.4;
-/** The pet rests for a few seconds between walks. */
-const WAIT_MIN_MS = 2000;
-const WAIT_MAX_MS = 5000;
+/** How far it moves each step. */
+const STEP_PX = 2;
+/** Time each sprite-sheet frame stays visible while walking. */
+const SPRITE_FRAME_MS = 90;
+/** Time each click-animation frame stays visible. */
+const CLICK_FRAME_MS = 120;
+/** Pause between one complete sprite-sheet run and the next. */
+const SPRITE_RUN_PAUSE_MS = 400;
+/** Briefly pause at each edge before walking back. */
+const ENDPOINT_PAUSE_MS = 700;
 
 /** A drag has ended when the window stops moving for this long. */
 const DRAG_IDLE_MS = 250;
 /** After a drop the pet stays still for a moment before roaming again. */
 const RESUME_DELAY_MS = 1500;
-/** A click without any movement should not freeze the pet. */
-const CLICK_GRACE_MS = 500;
 /** Used when the window size cannot be read for some reason. */
 const PET_WINDOW_SIZE_FALLBACK = PET_WINDOW_SIZE.width;
 
@@ -44,20 +48,25 @@ let petSize = { width: 0, height: 0 };
 
 /** Where the window is now, in logical pixels. */
 let pos: Point = { x: 0, y: 0 };
+let horizontalDirection: 1 | -1 = 1;
 /** True while the player is holding the pet. */
 let dragging = false;
 /** Roaming stays still until this time (after a drop). */
 let resumeAt = 0;
 let dragTimer: number | undefined;
-let clickTimer: number | undefined;
-let dragMoved = false;
+let pointerStart: { id: number; x: number; y: number } | null = null;
+let nativeDragStarted = false;
+let petElement: HTMLElement | null = null;
+let spriteSheet: PetDefinition["spriteSheet"];
+let activeSpriteSheet: PetDefinition["spriteSheet"];
+let walkingSprite: string | undefined;
+let clickSprite: string | undefined;
+let clickSpriteSheet: PetDefinition["clickSpriteSheet"];
+let standby = false;
+let clickAnimationPlaying = false;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
-}
-
-function randomBetween(min: number, max: number): number {
-  return min + Math.random() * (max - min);
 }
 
 /** The window position in logical pixels. */
@@ -93,15 +102,114 @@ async function readBounds(): Promise<Box | null> {
   };
 }
 
-/** A random spot that keeps the whole pet inside the work area. */
-function randomTarget(area: Box): Point {
-  const maxX = Math.max(area.x, area.x + area.width - petSize.width);
+/** The next end of the horizontal path, keeping the pet inside the work area. */
+function horizontalTarget(area: Box, direction: 1 | -1): Point {
+  const right = Math.max(area.x, area.x + area.width - petSize.width);
   const maxY = Math.max(area.y, area.y + area.height - petSize.height);
 
   return {
-    x: randomBetween(area.x, maxX),
-    y: randomBetween(area.y, maxY),
+    x: direction === 1 ? right : area.x,
+    y: Math.min(maxY, Math.max(area.y, pos.y)),
   };
+}
+
+function showSpriteFrame(frame: number): void {
+  if (!petElement || !activeSpriteSheet) return;
+
+  const rows = Math.ceil(activeSpriteSheet.frameCount / activeSpriteSheet.columns);
+  const column = frame % activeSpriteSheet.columns;
+  const row = Math.floor(frame / activeSpriteSheet.columns);
+  const scale = Math.min(
+    petElement.clientWidth / activeSpriteSheet.frameWidth,
+    petElement.clientHeight / activeSpriteSheet.frameHeight,
+  );
+  const frameWidth = activeSpriteSheet.frameWidth * scale;
+  const frameHeight = activeSpriteSheet.frameHeight * scale;
+  const x = (petElement.clientWidth - frameWidth) / 2 - column * frameWidth;
+  const y = (petElement.clientHeight - frameHeight) / 2 - row * frameHeight;
+
+  petElement.style.setProperty(
+    "--sprite-grid-size",
+    `${activeSpriteSheet.columns * frameWidth}px ${rows * frameHeight}px`,
+  );
+  petElement.style.backgroundPosition = `${x}px ${y}px`;
+}
+
+function useSpriteSheet(
+  sprite: string | undefined,
+  sheet: PetDefinition["spriteSheet"],
+): void {
+  if (!petElement || !sprite || !sheet) return;
+
+  activeSpriteSheet = sheet;
+  petElement.style.setProperty("--pet-sprite", `url("${sprite}")`);
+  showSpriteFrame(0);
+}
+
+async function playClickAnimation(): Promise<void> {
+  if (!clickSprite || !clickSpriteSheet) return;
+
+  const sheet = clickSpriteSheet;
+  useSpriteSheet(clickSprite, sheet);
+
+  try {
+    for (let frame = 0; frame < sheet.frameCount; frame += 1) {
+      showSpriteFrame(frame);
+      await sleep(CLICK_FRAME_MS);
+    }
+  } finally {
+    showSpriteFrame(sheet.frameCount - 1);
+    clickAnimationPlaying = false;
+  }
+}
+
+function toggleStandby(): void {
+  if (!clickSprite || !clickSpriteSheet || clickAnimationPlaying) return;
+
+  if (standby) {
+    standby = false;
+    useSpriteSheet(walkingSprite, spriteSheet);
+    return;
+  }
+
+  standby = true;
+  clickAnimationPlaying = true;
+  void playClickAnimation().catch((error) => {
+    clickAnimationPlaying = false;
+    console.error("Could not play the pet click animation:", error);
+  });
+}
+
+async function walkSpriteRun(target: Point): Promise<boolean> {
+  if (!spriteSheet) return false;
+
+  const movementFrameCount = Math.max(1, spriteSheet.frameCount - 1);
+  let targetReached = false;
+
+  for (let frame = 0; frame < spriteSheet.frameCount; frame += 1) {
+    if (dragging || standby) return true;
+    showSpriteFrame(frame);
+
+    if (!targetReached) {
+      const dx = target.x - pos.x;
+      const dy = target.y - pos.y;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance <= STEP_PX) {
+        if (frame < movementFrameCount) await moveTo(target);
+        targetReached = true;
+      } else if (frame < movementFrameCount) {
+        await moveTo({
+          x: pos.x + (dx / distance) * STEP_PX,
+          y: pos.y + (dy / distance) * STEP_PX,
+        });
+      }
+    }
+
+    await sleep(SPRITE_FRAME_MS);
+  }
+
+  return targetReached;
 }
 
 async function moveTo(point: Point): Promise<void> {
@@ -113,22 +221,37 @@ async function moveTo(point: Point): Promise<void> {
 
 /** Walk towards the target until we arrive or the player grabs the pet. */
 async function walkTo(target: Point): Promise<void> {
-  while (!dragging) {
-    const dx = target.x - pos.x;
-    const dy = target.y - pos.y;
-    const distance = Math.hypot(dx, dy);
+  if (petElement && spriteSheet) {
+    petElement.style.transform = target.x >= pos.x ? "scaleX(-1)" : "scaleX(1)";
+  }
 
-    if (distance <= STEP_PX) {
-      await moveTo(target);
-      return;
+  try {
+    while (!dragging && !standby) {
+      const dx = target.x - pos.x;
+      const dy = target.y - pos.y;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance <= STEP_PX) {
+        if (!spriteSheet) await moveTo(target);
+        return;
+      }
+
+      if (spriteSheet) {
+        if (await walkSpriteRun(target)) return;
+        showSpriteFrame(0);
+        await sleep(SPRITE_RUN_PAUSE_MS);
+        continue;
+      }
+
+      await moveTo({
+        x: pos.x + (dx / distance) * STEP_PX,
+        y: pos.y + (dy / distance) * STEP_PX,
+      });
+
+      await sleep(TICK_MS);
     }
-
-    await moveTo({
-      x: pos.x + (dx / distance) * STEP_PX,
-      y: pos.y + (dy / distance) * STEP_PX,
-    });
-
-    await sleep(TICK_MS);
+  } finally {
+    if (!standby) showSpriteFrame(0);
   }
 }
 
@@ -139,7 +262,7 @@ async function roam(): Promise<void> {
 
   for (;;) {
     // Wait out a drag, and the short pause after dropping the pet.
-    while (dragging || Date.now() < resumeAt) {
+    while (dragging || standby || Date.now() < resumeAt) {
       await sleep(100);
     }
 
@@ -152,30 +275,72 @@ async function roam(): Promise<void> {
       continue;
     }
 
-    await walkTo(randomTarget(area));
+    const right = Math.max(area.x, area.x + area.width - petSize.width);
+    if (pos.x <= area.x) horizontalDirection = 1;
+    else if (pos.x >= right) horizontalDirection = -1;
 
-    // A drag interrupted the walk; start over after the drop.
-    if (dragging) continue;
+    await walkTo(horizontalTarget(area, horizontalDirection));
 
-    await sleep(randomBetween(WAIT_MIN_MS, WAIT_MAX_MS));
+    // A drag interrupted the walk; resume after the drop.
+    if (dragging || standby) continue;
+
+    horizontalDirection = horizontalDirection === 1 ? -1 : 1;
+    await sleep(ENDPOINT_PAUSE_MS);
   }
 }
 
-function beginDrag(): void {
-  dragging = true;
-  dragMoved = false;
-  window.clearTimeout(dragTimer);
-  window.clearTimeout(clickTimer);
-
-  // A plain click produces no onMoved event, so do not stay frozen forever.
-  clickTimer = window.setTimeout(() => {
-    if (!dragMoved) dragging = false;
-  }, CLICK_GRACE_MS);
-
+function startNativeDrag(): void {
+  nativeDragStarted = true;
   void win.startDragging().catch((error) => {
     console.error("Could not drag the pet:", error);
+    nativeDragStarted = false;
     dragging = false;
+    pointerStart = null;
   });
+}
+
+function beginPointer(event: PointerEvent): void {
+  if (event.button !== 0 || !event.isPrimary) return;
+
+  event.preventDefault();
+  dragging = true;
+  nativeDragStarted = false;
+  pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  window.clearTimeout(dragTimer);
+  petElement?.setPointerCapture(event.pointerId);
+}
+
+function movePointer(event: PointerEvent): void {
+  if (!pointerStart || event.pointerId !== pointerStart.id || nativeDragStarted) {
+    return;
+  }
+
+  const distance = Math.hypot(
+    event.clientX - pointerStart.x,
+    event.clientY - pointerStart.y,
+  );
+  if (distance >= 4) startNativeDrag();
+}
+
+function endPointer(event: PointerEvent): void {
+  if (!pointerStart || event.pointerId !== pointerStart.id) return;
+
+  pointerStart = null;
+  if (nativeDragStarted) {
+    nativeDragStarted = false;
+    return;
+  }
+
+  dragging = false;
+  toggleStandby();
+}
+
+function cancelPointer(event: PointerEvent): void {
+  if (!pointerStart || event.pointerId !== pointerStart.id) return;
+
+  pointerStart = null;
+  if (!nativeDragStarted) dragging = false;
+  nativeDragStarted = false;
 }
 
 /** Use the window's own move events to notice when a drag has ended. */
@@ -185,7 +350,6 @@ async function watchDragEnd(): Promise<void> {
     // own setPosition calls, not the player.
     if (!dragging) return;
 
-    dragMoved = true;
     window.clearTimeout(dragTimer);
 
     dragTimer = window.setTimeout(() => {
@@ -212,24 +376,33 @@ function start(): void {
   }
 
   const pet = PET_BY_ID[id];
+  walkingSprite = pet.sprite;
+  spriteSheet = pet.spriteSheet;
+  clickSprite = pet.clickSprite;
+  clickSpriteSheet = pet.clickSpriteSheet;
   if (element) {
+    petElement = element;
     element.style.setProperty("--pet-color", pet.color);
     element.title = pet.name;
 
     if (pet.sprite) {
       element.classList.add("has-sprite");
-      element.style.setProperty("--pet-sprite", `url("${pet.sprite}")`);
+      if (pet.spriteSheet) {
+        element.classList.add("has-sprite-sheet");
+        useSpriteSheet(pet.sprite, pet.spriteSheet);
+      } else {
+        element.style.setProperty("--pet-sprite", `url("${pet.sprite}")`);
+      }
     }
   }
   document.body.dataset.petId = id;
   document.title = pet.name;
 
   // The whole pet is the drag handle.
-  document.body.addEventListener("mousedown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    beginDrag();
-  });
+  element?.addEventListener("pointerdown", beginPointer);
+  element?.addEventListener("pointermove", movePointer);
+  element?.addEventListener("pointerup", endPointer);
+  element?.addEventListener("pointercancel", cancelPointer);
 
   void watchDragEnd()
     .then(roam)

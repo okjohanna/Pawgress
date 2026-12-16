@@ -7,7 +7,7 @@
  */
 
 /** Every pet the player can own. */
-export type PetId = "cat" | "dog" | "rabbit" | "fox" | "dragon" | "owl";
+export type PetId = "cat" | "jelly" | "fox" | "dragon" | "owl";
 
 /** One line on the to-do page. */
 export interface Task {
@@ -27,6 +27,14 @@ export interface Task {
 }
 
 /** A pet in the shop. Art is either a sprite or the placeholder colour. */
+export interface SpriteSheet {
+  columns: number;
+  frameCount: number;
+  /** Source-pixel dimensions of one frame cell. */
+  frameWidth: number;
+  frameHeight: number;
+}
+
 export interface PetDefinition {
   id: PetId;
   name: string;
@@ -34,6 +42,11 @@ export interface PetDefinition {
   color: string;
   /** Bundled sprite URL. Omitted while a pet still uses the colour square. */
   sprite?: string;
+  /** Row-major sprite sheet metadata; frames animate only while the pet walks. */
+  spriteSheet?: SpriteSheet;
+  /** Optional click animation, held on its final frame in standby mode. */
+  clickSprite?: string;
+  clickSpriteSheet?: SpriteSheet;
   /** How many coins it costs to unlock this pet. */
   price: number;
 }
