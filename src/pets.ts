@@ -54,8 +54,8 @@ export const PET_CATALOG: PetDefinition[] = [
     spriteSheet: {
       columns: 6,
       frameCount: 24,
-      frameWidth: 70,
-      frameHeight: 65,
+      frameWidth: 67,
+      frameHeight: 63,
     },
     price: 50,
   },

@@ -24,9 +24,9 @@ const STEP_PX = 2;
 const SPRITE_FRAME_MS = 90;
 /** Time each click-animation frame stays visible. */
 const CLICK_FRAME_MS = 120;
-/** Pause between one complete sprite-sheet run and the next. */
+/** Pause between one complete sprite-sheet run and the next (non-bat pets). */
 const SPRITE_RUN_PAUSE_MS = 400;
-/** Briefly pause at each edge before walking back. */
+/** Briefly pause when facing the screen before the next leg. */
 const ENDPOINT_PAUSE_MS = 700;
 
 /** A drag has ended when the window stops moving for this long. */
@@ -36,13 +36,12 @@ const RESUME_DELAY_MS = 1500;
 /** Used when the window size cannot be read for some reason. */
 const PET_WINDOW_SIZE_FALLBACK = PET_WINDOW_SIZE.width;
 
-/** How often the Banana Bat drops its banana while flying (ms). */
-const BANANA_DROP_MIN_MS = 15_000;
-const BANANA_DROP_MAX_MS = 35_000;
+/** Number of side-profile flight loops before pausing to face the screen. */
+const BAT_FLIGHT_LOOPS = 24;
 
 /**
  * Whether each pet's walking/flying sprite sheet faces LEFT by default.
- * If a pet still moves backwards, flip its value here (`true` <-> `false`).
+ * Flip a pet's boolean if it moves backwards.
  */
 const FACES_LEFT_BY_DEFAULT: Partial<Record<PetId, boolean>> = {
   cat: true,
@@ -55,6 +54,11 @@ interface Point {
   y: number;
 }
 
+interface WalkResult {
+  arrived: boolean;
+  facedScreen: boolean;
+}
+
 const win = getCurrentWindow();
 
 /** The pet window's real size in logical pixels, read once at startup. */
@@ -63,6 +67,8 @@ let petSize = { width: 0, height: 0 };
 /** Where the window is now, in logical pixels. */
 let pos: Point = { x: 0, y: 0 };
 let horizontalDirection: 1 | -1 = 1;
+/** Alternates legs: false = 12-loop flight, true = 12-loop flight with mid-leg banana drop. */
+let batDropLeg = false;
 /** True while the player is holding the pet. */
 let dragging = false;
 /** Roaming stays still until this time (after a drop). */
@@ -80,26 +86,25 @@ let clickSprite: string | undefined;
 let clickSpriteSheet: PetDefinition["clickSpriteSheet"];
 let standby = false;
 let clickAnimationPlaying = false;
-let nextBananaDropAt = 0;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-function scheduleNextBananaDrop(): void {
-  const delay =
-    BANANA_DROP_MIN_MS +
-    Math.random() * (BANANA_DROP_MAX_MS - BANANA_DROP_MIN_MS);
-  nextBananaDropAt = Date.now() + delay;
-}
-
 /** Flip the sprite horizontally to match the direction of travel. */
-function applyFacingDirection(targetX: number): void {
+function applyFacingDirection(direction: 1 | -1): void {
   if (!petElement || !spriteSheet) return;
-  const movingRight = targetX >= pos.x;
+  const movingRight = direction === 1;
   const facesLeftByDefault = (petId && FACES_LEFT_BY_DEFAULT[petId]) ?? false;
   const shouldFlip = facesLeftByDefault ? movingRight : !movingRight;
   petElement.style.transform = shouldFlip ? "scaleX(-1)" : "scaleX(1)";
+}
+
+/** Turn the Banana Bat to face the screen (row 0, frame 0, unflipped). */
+function faceScreen(): void {
+  if (!petElement) return;
+  petElement.style.transform = "scaleX(1)";
+  showSpriteFrame(0, 0);
 }
 
 /** The window position in logical pixels. */
@@ -228,7 +233,7 @@ function toggleStandby(): void {
     if (petId === "bat" && spriteSheet && !clickAnimationPlaying) {
       if (standby) {
         standby = false;
-        showSpriteFrame(0, 0);
+        faceScreen();
         return;
       }
       standby = true;
@@ -271,7 +276,7 @@ async function walkSpriteRun(target: Point): Promise<boolean> {
   let targetReached = false;
 
   for (let frame = 0; frame < framesToPlay; frame += 1) {
-    if (dragging || standby) return true;
+    if (dragging || standby) return false;
     showSpriteFrame(frame, isBat ? 2 : undefined); // Row 2 = side-profile flight
 
     if (!targetReached) {
@@ -304,44 +309,81 @@ async function moveTo(point: Point): Promise<void> {
 }
 
 /** Walk towards the target until we arrive or the player grabs the pet. */
-async function walkTo(target: Point): Promise<void> {
-  applyFacingDirection(target.x);
+async function walkTo(
+  target: Point,
+  direction: 1 | -1,
+  options?: { includeBananaDrop?: boolean; maxLoops?: number },
+): Promise<WalkResult> {
+  applyFacingDirection(direction);
 
-  try {
-    while (!dragging && !standby) {
-      const dx = target.x - pos.x;
-      const dy = target.y - pos.y;
-      const distance = Math.hypot(dx, dy);
+  const isBat = petId === "bat";
+  const dropAfterLoop = Math.max(1, Math.floor(BAT_FLIGHT_LOOPS / 2));
+  let bananaDroppedThisLeg = false;
+  let loopsPlayed = 0;
 
-      if (distance <= STEP_PX) {
-        if (!spriteSheet) await moveTo(target);
-        return;
+  while (!dragging && !standby) {
+    const dx = target.x - pos.x;
+    const dy = target.y - pos.y;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance <= STEP_PX) {
+      if (!spriteSheet) await moveTo(target);
+      if (isBat) {
+        faceScreen();
+        return { arrived: true, facedScreen: true };
       }
+      showSpriteFrame(0);
+      return { arrived: true, facedScreen: false };
+    }
 
-      if (spriteSheet) {
-        // Banana Bat occasionally plays row 3 (drop & retrieve banana)
-        if (petId === "bat" && Date.now() >= nextBananaDropAt) {
-          await playSheetRow(3, 120);
-          scheduleNextBananaDrop();
-          continue;
-        }
+    if (spriteSheet) {
+      const reached = await walkSpriteRun(target);
+      loopsPlayed += 1;
 
-        if (await walkSpriteRun(target)) return;
-        showSpriteFrame(0, petId === "bat" ? 0 : undefined);
-        await sleep(SPRITE_RUN_PAUSE_MS);
+      if (
+        isBat &&
+        options?.includeBananaDrop &&
+        !bananaDroppedThisLeg &&
+        loopsPlayed >= dropAfterLoop
+      ) {
+        bananaDroppedThisLeg = true;
+        await playSheetRow(3, 120);
+        applyFacingDirection(direction);
         continue;
       }
 
-      await moveTo({
-        x: pos.x + (dx / distance) * STEP_PX,
-        y: pos.y + (dy / distance) * STEP_PX,
-      });
+      if (reached) {
+        if (isBat) {
+          faceScreen();
+          return { arrived: true, facedScreen: true };
+        }
+        showSpriteFrame(0);
+        return { arrived: true, facedScreen: false };
+      }
 
-      await sleep(TICK_MS);
+      if (options?.maxLoops !== undefined && loopsPlayed >= options.maxLoops) {
+        if (isBat) {
+          faceScreen();
+          return { arrived: true, facedScreen: true };
+        }
+        return { arrived: true, facedScreen: false };
+      }
+
+      if (!isBat) {
+        await sleep(SPRITE_RUN_PAUSE_MS);
+      }
+      continue;
     }
-  } finally {
-    if (!standby) showSpriteFrame(0, petId === "bat" ? 0 : undefined);
+
+    await moveTo({
+      x: pos.x + (dx / distance) * STEP_PX,
+      y: pos.y + (dy / distance) * STEP_PX,
+    });
+
+    await sleep(TICK_MS);
   }
+
+  return { arrived: false, facedScreen: false };
 }
 
 /** The main loop: pick a spot, walk there, rest, repeat. */
@@ -368,13 +410,33 @@ async function roam(): Promise<void> {
     if (pos.x <= area.x) horizontalDirection = 1;
     else if (pos.x >= right) horizontalDirection = -1;
 
-    await walkTo(horizontalTarget(area, horizontalDirection));
+    const isBat = petId === "bat";
+    const { arrived, facedScreen } = await walkTo(
+      horizontalTarget(area, horizontalDirection),
+      horizontalDirection,
+      isBat
+        ? {
+            includeBananaDrop: batDropLeg,
+            maxLoops: BAT_FLIGHT_LOOPS,
+          }
+        : undefined,
+    );
 
-    // A drag interrupted the walk; resume after the drop.
-    if (dragging || standby) continue;
+    // A drag or standby interrupted the walk; resume after without flipping.
+    if (!arrived || dragging || standby) continue;
 
-    horizontalDirection = horizontalDirection === 1 ? -1 : 1;
-    await sleep(ENDPOINT_PAUSE_MS);
+    if (isBat) {
+      batDropLeg = !batDropLeg;
+    }
+
+    const atLeftEdge = pos.x <= area.x + STEP_PX;
+    const atRightEdge = pos.x >= right - STEP_PX;
+    if (atLeftEdge) horizontalDirection = 1;
+    else if (atRightEdge) horizontalDirection = -1;
+
+    if (!isBat || facedScreen) {
+      await sleep(ENDPOINT_PAUSE_MS);
+    }
   }
 }
 
@@ -465,7 +527,6 @@ function start(): void {
   }
 
   petId = id;
-  scheduleNextBananaDrop();
 
   const pet = PET_BY_ID[id];
   walkingSprite = pet.sprite;
