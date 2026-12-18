@@ -45,9 +45,9 @@ const BANANA_DROP_MAX_MS = 35_000;
  * If a pet still moves backwards, flip its value here (`true` <-> `false`).
  */
 const FACES_LEFT_BY_DEFAULT: Partial<Record<PetId, boolean>> = {
-  bat: false,
   cat: true,
   jelly: true,
+  bat: false,
 };
 
 interface Point {
@@ -210,11 +210,13 @@ async function playClickAnimation(): Promise<void> {
 async function playSheetRow(
   row: number,
   frameMs = SPRITE_FRAME_MS,
+  options?: { allowStandby?: boolean },
 ): Promise<void> {
   if (!activeSpriteSheet) return;
 
   for (let col = 0; col < activeSpriteSheet.columns; col += 1) {
-    if (dragging || standby) return;
+    if (dragging) return;
+    if (!options?.allowStandby && standby) return;
     showSpriteFrame(col, row);
     await sleep(frameMs);
   }
@@ -231,9 +233,15 @@ function toggleStandby(): void {
       }
       standby = true;
       clickAnimationPlaying = true;
-      void playSheetRow(1, CLICK_FRAME_MS).finally(() => {
-        clickAnimationPlaying = false;
-      });
+      void playSheetRow(1, CLICK_FRAME_MS, { allowStandby: true })
+        .then(() => {
+          if (standby && activeSpriteSheet) {
+            showSpriteFrame(activeSpriteSheet.columns - 1, 1);
+          }
+        })
+        .finally(() => {
+          clickAnimationPlaying = false;
+        });
     }
     return;
   }
