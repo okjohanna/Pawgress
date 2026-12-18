@@ -1,6 +1,7 @@
 import caterpillarSpriteSheet from "./assets/pets/caterpillar_spritesheet.png";
 import caterpillarClickSprite from "./assets/pets/caterpillar_click.png";
 import jellySpriteSheet from "./assets/pets/dumbojellywalk.png";
+import bananaBatSheet from "./assets/pets/banana-bat.png";
 import type { PetDefinition, PetId } from "./types";
 
 /**
@@ -9,7 +10,6 @@ import type { PetDefinition, PetId } from "./types";
  * A pet can have a bundled sprite or fall back to its placeholder colour
  * while the art is still being drawn.
  */
-
 export const PET_CATALOG: PetDefinition[] = [
   {
     id: "cat",
@@ -31,8 +31,8 @@ export const PET_CATALOG: PetDefinition[] = [
     },
     price: 10,
   },
-
-  { id: "jelly",
+  {
+    id: "jelly",
     name: "Dumbo Jelly",
     color: "#b8c0ff",
     sprite: jellySpriteSheet,
@@ -44,8 +44,21 @@ export const PET_CATALOG: PetDefinition[] = [
     },
     price: 30,
   },
-
-  { id: "fox", name: "Fox", color: "#e07a5f", price: 45 },
+  {
+    id: "bat",
+    name: "Banana Bat",
+    color: "#4a4a4a",
+    sprite: bananaBatSheet,
+    // Update columns/frameCount/frameWidth/frameHeight to match bananabat1.png's
+    // actual pixel dimensions (e.g. 6 cols x 4 rows = 24 frames).
+    spriteSheet: {
+      columns: 6,
+      frameCount: 24,
+      frameWidth: 64,
+      frameHeight: 64,
+    },
+    price: 50,
+  },
   { id: "dragon", name: "Dragon", color: "#cdb4db", price: 70 },
   { id: "owl", name: "Owl", color: "#84b29f", price: 100 },
 ];

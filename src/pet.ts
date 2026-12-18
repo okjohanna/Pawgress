@@ -5,7 +5,7 @@ import {
 } from "@tauri-apps/api/window";
 import { isPetId, PET_BY_ID } from "./pets";
 import { applySizes, PET_WINDOW_SIZE } from "./sizes";
-import type { PetDefinition } from "./types";
+import type { PetDefinition, PetId } from "./types";
 import { workAreaInDesktopCoords, type Box } from "./window";
 
 /**
@@ -36,6 +36,20 @@ const RESUME_DELAY_MS = 1500;
 /** Used when the window size cannot be read for some reason. */
 const PET_WINDOW_SIZE_FALLBACK = PET_WINDOW_SIZE.width;
 
+/** How often the Banana Bat drops its banana while flying (ms). */
+const BANANA_DROP_MIN_MS = 15_000;
+const BANANA_DROP_MAX_MS = 35_000;
+
+/**
+ * Whether each pet's walking/flying sprite sheet faces LEFT by default.
+ * If a pet still moves backwards, flip its value here (`true` <-> `false`).
+ */
+const FACES_LEFT_BY_DEFAULT: Partial<Record<PetId, boolean>> = {
+  bat: false,
+  cat: true,
+  jelly: true,
+};
+
 interface Point {
   x: number;
   y: number;
@@ -56,6 +70,8 @@ let resumeAt = 0;
 let dragTimer: number | undefined;
 let pointerStart: { id: number; x: number; y: number } | null = null;
 let nativeDragStarted = false;
+
+let petId: PetId | null = null;
 let petElement: HTMLElement | null = null;
 let spriteSheet: PetDefinition["spriteSheet"];
 let activeSpriteSheet: PetDefinition["spriteSheet"];
@@ -64,9 +80,26 @@ let clickSprite: string | undefined;
 let clickSpriteSheet: PetDefinition["clickSpriteSheet"];
 let standby = false;
 let clickAnimationPlaying = false;
+let nextBananaDropAt = 0;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function scheduleNextBananaDrop(): void {
+  const delay =
+    BANANA_DROP_MIN_MS +
+    Math.random() * (BANANA_DROP_MAX_MS - BANANA_DROP_MIN_MS);
+  nextBananaDropAt = Date.now() + delay;
+}
+
+/** Flip the sprite horizontally to match the direction of travel. */
+function applyFacingDirection(targetX: number): void {
+  if (!petElement || !spriteSheet) return;
+  const movingRight = targetX >= pos.x;
+  const facesLeftByDefault = (petId && FACES_LEFT_BY_DEFAULT[petId]) ?? false;
+  const shouldFlip = facesLeftByDefault ? movingRight : !movingRight;
+  petElement.style.transform = shouldFlip ? "scaleX(-1)" : "scaleX(1)";
 }
 
 /** The window position in logical pixels. */
@@ -113,12 +146,22 @@ function horizontalTarget(area: Box, direction: 1 | -1): Point {
   };
 }
 
-function showSpriteFrame(frame: number): void {
+/**
+ * Show a frame from the active sprite sheet.
+ * Pass `forcedRow` to play a specific row on a multi-row sheet (e.g. Banana Bat).
+ */
+function showSpriteFrame(frame: number, forcedRow?: number): void {
   if (!petElement || !activeSpriteSheet) return;
 
-  const rows = Math.ceil(activeSpriteSheet.frameCount / activeSpriteSheet.columns);
+  const rows = Math.ceil(
+    activeSpriteSheet.frameCount / activeSpriteSheet.columns,
+  );
   const column = frame % activeSpriteSheet.columns;
-  const row = Math.floor(frame / activeSpriteSheet.columns);
+  const row =
+    forcedRow !== undefined
+      ? forcedRow
+      : Math.floor(frame / activeSpriteSheet.columns);
+
   const scale = Math.min(
     petElement.clientWidth / activeSpriteSheet.frameWidth,
     petElement.clientHeight / activeSpriteSheet.frameHeight,
@@ -163,8 +206,39 @@ async function playClickAnimation(): Promise<void> {
   }
 }
 
+/** Play a single row from a multi-row sprite sheet (used for Banana Bat). */
+async function playSheetRow(
+  row: number,
+  frameMs = SPRITE_FRAME_MS,
+): Promise<void> {
+  if (!activeSpriteSheet) return;
+
+  for (let col = 0; col < activeSpriteSheet.columns; col += 1) {
+    if (dragging || standby) return;
+    showSpriteFrame(col, row);
+    await sleep(frameMs);
+  }
+}
+
 function toggleStandby(): void {
-  if (!clickSprite || !clickSpriteSheet || clickAnimationPlaying) return;
+  // Multi-row Banana Bat curl (row 1) when no separate clickSprite is set.
+  if (!clickSprite || !clickSpriteSheet) {
+    if (petId === "bat" && spriteSheet && !clickAnimationPlaying) {
+      if (standby) {
+        standby = false;
+        showSpriteFrame(0, 0);
+        return;
+      }
+      standby = true;
+      clickAnimationPlaying = true;
+      void playSheetRow(1, CLICK_FRAME_MS).finally(() => {
+        clickAnimationPlaying = false;
+      });
+    }
+    return;
+  }
+
+  if (clickAnimationPlaying) return;
 
   if (standby) {
     standby = false;
@@ -183,12 +257,14 @@ function toggleStandby(): void {
 async function walkSpriteRun(target: Point): Promise<boolean> {
   if (!spriteSheet) return false;
 
-  const movementFrameCount = Math.max(1, spriteSheet.frameCount - 1);
+  const isBat = petId === "bat";
+  const framesToPlay = isBat ? spriteSheet.columns : spriteSheet.frameCount;
+  const movementFrameCount = Math.max(1, framesToPlay - 1);
   let targetReached = false;
 
-  for (let frame = 0; frame < spriteSheet.frameCount; frame += 1) {
+  for (let frame = 0; frame < framesToPlay; frame += 1) {
     if (dragging || standby) return true;
-    showSpriteFrame(frame);
+    showSpriteFrame(frame, isBat ? 2 : undefined); // Row 2 = side-profile flight
 
     if (!targetReached) {
       const dx = target.x - pos.x;
@@ -221,9 +297,7 @@ async function moveTo(point: Point): Promise<void> {
 
 /** Walk towards the target until we arrive or the player grabs the pet. */
 async function walkTo(target: Point): Promise<void> {
-  if (petElement && spriteSheet) {
-    petElement.style.transform = target.x >= pos.x ? "scaleX(-1)" : "scaleX(1)";
-  }
+  applyFacingDirection(target.x);
 
   try {
     while (!dragging && !standby) {
@@ -237,8 +311,15 @@ async function walkTo(target: Point): Promise<void> {
       }
 
       if (spriteSheet) {
+        // Banana Bat occasionally plays row 3 (drop & retrieve banana)
+        if (petId === "bat" && Date.now() >= nextBananaDropAt) {
+          await playSheetRow(3, 120);
+          scheduleNextBananaDrop();
+          continue;
+        }
+
         if (await walkSpriteRun(target)) return;
-        showSpriteFrame(0);
+        showSpriteFrame(0, petId === "bat" ? 0 : undefined);
         await sleep(SPRITE_RUN_PAUSE_MS);
         continue;
       }
@@ -251,7 +332,7 @@ async function walkTo(target: Point): Promise<void> {
       await sleep(TICK_MS);
     }
   } finally {
-    if (!standby) showSpriteFrame(0);
+    if (!standby) showSpriteFrame(0, petId === "bat" ? 0 : undefined);
   }
 }
 
@@ -375,11 +456,15 @@ function start(): void {
     return;
   }
 
+  petId = id;
+  scheduleNextBananaDrop();
+
   const pet = PET_BY_ID[id];
   walkingSprite = pet.sprite;
   spriteSheet = pet.spriteSheet;
   clickSprite = pet.clickSprite;
   clickSpriteSheet = pet.clickSpriteSheet;
+
   if (element) {
     petElement = element;
     element.style.setProperty("--pet-color", pet.color);

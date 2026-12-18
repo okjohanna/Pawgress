@@ -9,9 +9,17 @@
   --shadow: 0 10px 30px rgba(20, 24, 40, 0.35);
 }
 
-@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+/* For 100% offline builds, bundle VT323 locally and point @font-face to it
+   instead of relying on a remote CDN. */
+@font-face {
+  font-family: "VT323 Local";
+  src: local("VT323");
+  font-display: swap;
+}
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -22,15 +30,15 @@ body {
 }
 
 body {
-  margin: 1;
+  margin: 0;
   overflow: hidden;
   background: transparent;
   color: #cfdfac;
-  text-shadow: 
+  text-shadow:
     0 0 2px #becaa5,
     0 0 4px rgba(146, 184, 75, 0.8),
     0 0 15px rgba(118, 153, 78, 0.308);
-  font-family: "VT323", monospace;
+  font-family: "VT323 Local", "VT323", monospace;
   font-size: 18px;
   line-height: 1.3;
   font-weight: 700;
@@ -40,7 +48,7 @@ h1,
 h2,
 h3 {
   color: #606b49;
-  text-shadow: 
+  text-shadow:
     0 0 2px #becaa5,
     0 0 4px rgba(146, 184, 75, 0.8),
     0 0 15px rgba(118, 153, 78, 0.308);
@@ -51,7 +59,6 @@ h3 {
   position: relative;
   width: var(--notebook-width, 350px);
   height: var(--notebook-height, 400px);
-  
 }
 
 .gadget-art {
@@ -69,7 +76,7 @@ h3 {
   width: 100%;
   height: 100%;
   object-fit: fill;
-  opacity: 90%;
+  opacity: 0.9;
 }
 
 .notebook-screen {
@@ -167,14 +174,14 @@ h3 {
   display: flex;
   flex: none;
   gap: 2px;
-  margin: 1 0 1px;
+  margin: 1px 0 1px;
 }
 
 .task-form input {
   flex: 1;
   min-width: 0;
-  padding: 1px 1px;
-  border: 0px solid #d8c0c5;
+  padding: 1px;
+  border: 0;
   background: #d8c0c5;
   color: #606b49;
   text-shadow:
@@ -200,7 +207,7 @@ h3 {
 .task-list {
   flex: 1;
   min-height: 0;
-  overflow:auto;
+  overflow: auto;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -327,16 +334,14 @@ input[type="checkbox"] {
   width: 80px;
   height: 80px;
   border-radius: 2px;
+  object-fit: contain;
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .pet-swatch {
   border: 1px solid rgba(0, 0, 0, 0.08);
   background: var(--pet-color);
-}
-
-.pet-sprite {
-  object-fit: contain;
 }
 
 .pet-sprite-sheet {
@@ -555,8 +560,8 @@ button:active {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 0px dotted #d8c0c5;
-  outline-offset: 0px;
+  outline: 0 dotted #d8c0c5;
+  outline-offset: 0;
 }
 
 .empty {
@@ -634,6 +639,7 @@ body.pet-window:active {
   background: var(--pet-color, #f4a261);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
   image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .pet-avatar.has-sprite {

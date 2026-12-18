@@ -7,7 +7,10 @@
  */
 
 /** Every pet the player can own. */
-export type PetId = "cat" | "jelly" | "fox" | "dragon" | "owl";
+export type PetId = "cat" | "jelly" | "bat" | "dragon" | "owl";
+
+
+export type BatAnimState = 'hover' | 'curl' | 'fly' | 'retrieve-banana';
 
 /** One line on the to-do page. */
 export interface Task {
@@ -83,4 +86,12 @@ export interface AppState {
 export interface AppEvent {
   message: string;
   tone: "good" | "bad" | "info";
+}
+
+export interface SpriteSheetSpec {
+  src: string;
+  cols: number;
+  rows: number;
+  frameWidth: number;  // logical cell width (e.g. 32 or 64 if wide wings need more room)
+  frameHeight: number; // logical cell height
 }

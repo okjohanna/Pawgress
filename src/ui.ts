@@ -121,7 +121,7 @@ function petArt(pet: PetDefinition): string {
       const frameHeight = pet.spriteSheet.frameHeight * scale;
       const gridSize = `${pet.spriteSheet.columns * frameWidth}px ${rows * frameHeight}px`;
       const position = `${(previewSize - frameWidth) / 2}px ${(previewSize - frameHeight) / 2}px`;
-      return `<span class="pet-sprite pet-sprite-sheet" style="--pet-sprite: url(${escapeHtml(pet.sprite)}); --sprite-grid-size: ${gridSize}; --sprite-position: ${position}" aria-hidden="true"></span>`;
+      return `<span class="pet-sprite pet-sprite-sheet" style="--pet-sprite: url('${escapeHtml(pet.sprite)}'); --sprite-grid-size: ${gridSize}; --sprite-position: ${position}" aria-hidden="true"></span>`;
     }
     return `<img class="pet-sprite" src="${escapeHtml(pet.sprite)}" alt="" aria-hidden="true" />`;
   }
@@ -271,8 +271,8 @@ function endDrag(list: HTMLElement): void {
 
 /** Attach the event listeners. Called once at startup. */
 export function bindEvents(handlers: UiHandlers): void {
-  const toggleButton = mustFind<HTMLButtonElement>("#toggle-gadget");
-  toggleButton.addEventListener("click", () => handlers.onToggleGadget(toggleButton));
+  const toggleBtn = mustFind<HTMLButtonElement>("#toggle-gadget");
+  toggleBtn.addEventListener("click", () => handlers.onToggleGadget(toggleBtn));
 
   document.querySelectorAll<HTMLButtonElement>("[data-page]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -350,14 +350,14 @@ export function bindEvents(handlers: UiHandlers): void {
     editFinishing = false;
   };
 
-  const commitEdit = (input: HTMLInputElement): void => {
+  const commitEdit = (editInput: HTMLInputElement): void => {
     if (editFinishing) return;
-    const item = input.closest<HTMLElement>("[data-task-id]");
+    const item = editInput.closest<HTMLElement>("[data-task-id]");
     const taskId = item?.dataset.taskId;
     if (!taskId || editingId !== taskId) return;
     editFinishing = true;
     editingId = null;
-    handlers.onEditTask(taskId, input.value);
+    handlers.onEditTask(taskId, editInput.value);
     editFinishing = false;
   };
 
@@ -374,7 +374,6 @@ export function bindEvents(handlers: UiHandlers): void {
     }
 
     if (target.closest("[data-role='edit']")) {
-      // Blur may fire before click; let blur/commit settle via editFinishing guard.
       if (editFinishing) return;
       editingId = editingId === taskId ? null : taskId;
       if (lastState) render(lastState, currentPage);
@@ -405,23 +404,13 @@ export function bindEvents(handlers: UiHandlers): void {
     const taskId = item?.dataset.taskId;
     if (!taskId || editingId !== taskId) return;
 
-    // Defer so button clicks (edit/delete/toggle) can handle the action first.
     window.setTimeout(() => {
       if (editFinishing || editingId !== taskId) return;
-      const input = list.querySelector<HTMLInputElement>(
+      const activeInput = list.querySelector<HTMLInputElement>(
         `[data-task-id="${taskId}"] [data-role='edit-input']`,
       );
-      if (input) commitEdit(input);
+      if (activeInput) commitEdit(activeInput);
     }, 0);
-    handlers.onToggleTask(item.dataset.taskId!);
-  });
-
-  list.addEventListener("click", (event) => {
-    const target = event.target as HTMLElement;
-    if (target.dataset.role !== "delete") return;
-    const item = target.closest<HTMLElement>("[data-task-id]");
-    if (!item) return;
-    handlers.onDeleteTask(item.dataset.taskId!);
   });
 
   // Drag and drop, so the player can put the tasks in the order they want.
@@ -436,14 +425,12 @@ export function bindEvents(handlers: UiHandlers): void {
 
     if (event.dataTransfer) {
       event.dataTransfer.effectAllowed = "move";
-      // Firefox refuses to start a drag without any data.
       event.dataTransfer.setData("text/plain", draggedId ?? "");
     }
   });
 
   list.addEventListener("dragover", (event) => {
     if (!draggedId) return;
-    // Without this the drop is not allowed.
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
 
