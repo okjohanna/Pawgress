@@ -1,3 +1,4 @@
+
 :root {
   --ink: #6d8148;
   --ink-soft: #869c77;
@@ -57,17 +58,19 @@ h3 {
 
 .gadget {
   position: relative;
-  width: var(--notebook-width, 350px);
-  height: var(--notebook-height, 400px);
+  width: min(100%, var(--notebook-width, 520px));
+  height: min(100%, var(--notebook-height, 560px));
 }
 
 .gadget-art {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: 2%;
   width: 100%;
+  height: 100%;
   aspect-ratio: 1112 / 1140;
   transform: translateY(-50%);
+  overflow: visible;
 }
 
 .gadget-shell {
@@ -526,7 +529,9 @@ input[type="checkbox"] {
 
 .button-toggle {
   top: 25%;
-  right: 96%;
+  left: -4%;
+  right: auto;
+  z-index: 3;
   width: 9%;
   height: 15%;
 }

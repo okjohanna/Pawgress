@@ -49,13 +49,13 @@ export const PET_CATALOG: PetDefinition[] = [
     name: "Banana Bat",
     color: "#4a4a4a",
     sprite: bananaBatSheet,
-    // Update columns/frameCount/frameWidth/frameHeight to match bananabat1.png's
+    // Update columns/frameCount/frameWidth/frameHeight to match banana-bat.png's
     // actual pixel dimensions (e.g. 6 cols x 4 rows = 24 frames).
     spriteSheet: {
       columns: 6,
       frameCount: 24,
-      frameWidth: 64,
-      frameHeight: 64,
+      frameWidth: 70,
+      frameHeight: 65,
     },
     price: 50,
   },
